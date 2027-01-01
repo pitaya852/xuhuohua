@@ -2,9 +2,37 @@
 
 ![cover](docs/images/cover.png)
 
+> ## 🙏 本项目基于原作者 **盧瞳** 的开源项目修改而来
+>
+> **原项目：[DouYinSparkFlow](https://github.com/2061360308/DouYinSparkFlow)**（作者：[2061360308 盧瞳](https://github.com/2061360308)）
+>
+> 本仓库是原作者项目的**二次开发分支（fork 衍生版）**，核心的浏览器自动化引擎、会话扫描库（core/douyin_im.py）、消息模板系统、通知框架均出自原作者的设计与实现，本分支在其 MIT 协议授权下进行修改与扩展。使用前请先给原作者点个 Star ⭐，所有功劳归于原作者；本分支新增功能的缺陷请优先在本仓库提 Issue，不要打扰原作者。
+
 一款开源的抖音火花自动续火工具：多账号管理、按好友 uid 精确匹配、多代理池分流、支持桌面端（macOS / Windows / Linux）与 Docker 浏览器访问，全程本地运行、凭据不出本机。
 
 > ⚠️ **免责声明**：本项目仅供学习研究与个人社交维系使用。使用本脚本产生的一切风险（包括账号限流、封禁等）由使用者自行承担。请遵守《抖音用户服务协议》，合理控制频率，勿用于商业或恶意用途。
+
+---
+
+## 🔄 与原项目的关系（当时在其他渠道拿到源码应该是前期款的后来使用的时候使用 ai 增加部分功能“原作者的仓库早已实现”）
+
+| | 原项目（盧瞳） | 本分支 |
+|---|---|---|
+| 定位 | 单账号/多账号定时续火 + 云函数部署 | 二次开发分支：增强本地多账号管理与自动化体验 |
+| 运行形态 | GitHub Actions / Docker cron / 云函数 | 在原基础上新增：**macOS/Windows 桌面应用、Docker 浏览器界面** |
+| 核心引擎 | ✅ `core/douyin_im.py` 会话扫描、`core/tasks.py` 任务流、通知框架 —— **均出自原作者** | 沿用原作者引擎，未做破坏性改动 |
+
+**本分支在其基础上新增/修改**（均不改原作者核心逻辑的对外行为）：
+
+- 多账号折叠管理 + 账号专属指纹浏览器（新开自动交接关闭旧浏览器）
+- 一键获取好友列表（uid 身份入库）与 🔥 一键获取正在续火花的好友
+- 续火花匹配标准改为 uid 优先（含折叠组/陌生人组补扫）
+- 多代理池（每 N 个账号一个代理，IP 归属地分流）
+- 今日执行状态标签、简单易懂的执行日志、实时运行进度
+- macOS Electron 桌面壳（无边框标题栏 + 红绿灯安全区）、Docker `LAUNCH_MODE=web` 浏览器界面（HTTP + SSE 桥）
+- 开机自启开关（iOS 风格滑动开关）
+
+**继承自原项目的完整功能**：GitHub Actions 云端定时、Docker cron、云函数（FC）部署、消息模板 + 一言、多渠道通知 —— 用法见下文与原作者仓库文档。
 
 ---
 
@@ -158,6 +186,15 @@ python -m pytest tests/ -q     # 315 个用例
 | Docker 保存配置报 Device busy | 升级到包含数据卷挂载方案的版本（`docker-data` 卷） |
 | macOS Intel 安装依赖失败 | 用 `requirements-macos.txt`（cryptography 版本兼容） |
 
+## 🙏 致谢
+
+- **[盧瞳（2061360308）](https://github.com/2061360308)** —— 原项目 [DouYinSparkFlow](https://github.com/2061360308/DouYinSparkFlow) 的作者，本项目全部核心引擎（IM 会话扫描、任务流、通知框架）出自其手。没有他的开源工作就没有这个分支。
+- [CloakBrowser](https://github.com/CloakHQ/CloakBrowser) —— 反检测 Chromium 与拟人化自动化底座
+- [Element Plus](https://github.com/element-plus/element-plus) / [Vue 3](https://github.com/vuejs/core) —— 界面组件
+- 所有在原项目提交 Issue 与 PR 的贡献者
+
 ## 📄 开源协议
 
-[MIT](LICENSE) © DouYinSparkFlow contributors
+本项目基于 **[MIT License](LICENSE)** 开源，原始版权归 **盧瞳（2061360308）** 所有，本分支的修改部分同样以 MIT 协议发布。
+
+再分发时请保留 LICENSE 文件与 README 中对本项目出处的署名 —— 这既是 MIT 协议的要求，也是对原作者最基本的尊重。
