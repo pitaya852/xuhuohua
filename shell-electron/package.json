@@ -1,0 +1,14 @@
+{
+  "name": "douyin-spark-flow-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "抖音火花桌面壳（macOS / Windows）：无边框标题栏 + 悬浮窗控，桥接到 Python 后端",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test:shell": "node --test"
+  },
+  "devDependencies": {
+    "electron": "44.7.0"
+  }
+}
