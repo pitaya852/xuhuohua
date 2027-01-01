@@ -1,0 +1,86 @@
+#   ① douyin-spark-flow  任务执行器 —— 容器内 cron 到点跑一轮续火花   （对应 DYSparkTask）
+#   ② gost               配套代理   —— 本地 app 抓 Cookie 时借道（对应 DYSparkGost）
+#   ③ douyin-spark-web   浏览器界面 —— 手机/电脑浏览器直接访问管理（挂路由器用这个）
+#
+# 用法：
+#   docker compose up -d --build      # 构建并启动两个容器
+#   docker compose --profile web up -d --build   # 额外启动浏览器界面
+#   docker compose logs -f            # 看日志
+#   docker compose down               # 停止
+
+services:
+  # ===========================================================================
+  # ① 任务执行器：容器内 cron 定时跑任务
+  # ===========================================================================
+  douyin-spark-flow:
+    image: douyinsparkflow:latest
+    container_name: douyin-spark-flow
+    restart: unless-stopped
+    # Chromium 需要较大的 /dev/shm，别删
+    shm_size: 1gb
+    environment:
+      # 镜像入口 docker/entrypoint.sh 按它分派：cron = 容器内定时跑（云函数上要写 fc）
+      # 不写也默认 cron，这里显式声明，免得和云函数那份配置看串
+      LAUNCH_MODE: cron
+      GITHUB_ACTIONS: "true"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      # 配置（含 TASKS / COOKIES_* / CRON_HOUR / TZ），只读挂载
+      - ${CONFIG_ENV_FILE:-./config/.env}:/app/.env:ro
+      - ${LOGS_DIR:-./logs}:/app/logs
+
+  # ===========================================================================
+  # ③ 浏览器界面（LAUNCH_MODE=web）：手机/电脑浏览器直接访问管理界面
+  #    profile web：默认不随 compose up 启动；--profile web 显式拉起
+  # ===========================================================================
+  douyin-spark-web:
+    # 本地构建（含 web 界面产物）；推送到 ACR 后可改回 image 引用
+    build: .
+    image: douyinsparkflow:web
+    container_name: douyin-spark-web
+    restart: unless-stopped
+    profiles: ["web"]
+    shm_size: 1gb
+    environment:
+      LAUNCH_MODE: web
+      PYTHONUNBUFFERED: "1"
+      TZ: Asia/Shanghai
+      # 工具数据目录：profiles.json / 登录态浏览器 / .env 都在这个卷里
+      APP_DATA_DIR: /app/data
+      # Basic Auth（挂公网/端口转发前务必设置；留空 = 不启用）
+      WEB_USER: ${WEB_USER:-}
+      WEB_PASSWORD: ${WEB_PASSWORD:-}
+      WEB_PORT: ${WEB_PORT:-8000}
+      # —— 挂公网/路由器端口转发前务必设置 Basic Auth！——
+      # WEB_USER: admin
+      # WEB_PASSWORD: change-me-to-a-long-random-password
+    volumes:
+      # .env 播种源：容器首次启动复制到数据卷 /app/data/.env（此后浏览器里的修改写回数据卷）
+      - ${CONFIG_DIR:-./docker-config}:/app/config-mounted
+      # 数据卷：profiles.json（好友 uid）/登录态浏览器目录/调度状态/.env 全在这里
+      # 注意 APP_DATA_DIR=/app/data 必须与 entrypoint-web.sh 的 DATA_ENV 一致
+      - ${DATA_DIR:-./docker-data}:/app/data
+      - ${LOGS_DIR:-./docker-logs}:/app/logs
+    ports:
+      # 浏览器访问 http://<路由器IP>:8000 ；被占改左边的端口
+      - "${WEB_PORT:-8000}:8000"
+
+  # ===========================================================================
+  # ② 配套代理：给本地 app 提供与任务容器一致的出口
+  # ===========================================================================
+  gost:
+    image: gogost/gost:latest
+    # 国内拉 ACR 需要先登录：docker login crpi-yagm0mg4gyj902wq.cn-hangzhou.personal.cr.aliyuncs.com
+    # 不想用 ACR 也可以换成官方镜像 gogost/gost:latest（但要能访问 Docker Hub）
+    container_name: douyin-spark-gost
+    restart: unless-stopped
+    command:
+      - "-L"
+      # 用 http+ws 而不是裸 http：app 那边要求隧道地址以 ws:// 开头，
+      # 这样本地填的写法与云函数场景完全一致，换个部署方式不用改配置。
+      #   下面的 yourGostUser / yourGostPassword 就是隧道凭据，直接改成自己的即可
+      #   明文 ws 暴露在公网，密码务必设成足够长的随机串。
+      - "http+ws://yourGostUser:yourGostPassword@:9000?path=/ws"
+    ports:
+      # 暴露给本地 app 连；宿主机 9000 被占就改左边的端口
+      - "${GOST_PORT:-9000}:9000"
